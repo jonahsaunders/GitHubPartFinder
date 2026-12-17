@@ -1,0 +1,53 @@
+name: Part availability
+on:
+  push:
+    branches: [main]
+    paths: ["bom.csv", ".github/workflows/partfinder.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: partfinder
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: partfinder-report/report.json
+          key: partfinder-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: partfinder-v1-
+      - id: parts
+        uses: jonahsaunders/GitHubPartFinder@v1
+        with:
+          bom: "bom.csv"
+          boards: "10"
+          extra: "5"
+      - uses: actions/cache/save@v6
+        if: always() && steps.parts.outputs.status != ''
+        with:
+          path: partfinder-report/report.json
+          key: partfinder-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.parts.outputs.status != ''
+        with:
+          name: partfinder
+          path: partfinder-report/
+      - uses: actions/upload-pages-artifact@v5
+        if: always() && steps.parts.outputs.status != ''
+        with:
+          path: partfinder-report/
+      - uses: actions/deploy-pages@v5
+        if: always() && steps.parts.outputs.status != ''
+      - name: Require a complete build
+        if: steps.parts.outputs.status != 'ready'
+        run: exit 1

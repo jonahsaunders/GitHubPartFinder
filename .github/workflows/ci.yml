@@ -1,0 +1,50 @@
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - run: node src/cli.js demo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-node-${{ matrix.node }}
+          path: partfinder-report/
+  public-smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          bom: examples/bom.csv
+          boards: '10'
+      - name: Check supplier coverage
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const {sources,lines}=JSON.parse(readFileSync('partfinder-report/report.json','utf8'));
+          for (const id of sources) {
+            const found=lines.filter(l=>l.offers.some(o=>o.id===id && o.status!=='unknown'));
+            console.log(id,found.length,'exact results');
+            if (!found.length) process.exitCode=1;
+          }
+          NODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: public-check
+          path: partfinder-report/

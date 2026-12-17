@@ -1,0 +1,48 @@
+name: GitHubPartFinder
+description: Check exact BOM quantities against JLCPCB, DigiKey, Mouser and optional LCSC retail. Export an offline dashboard, badges and JSON.
+author: Jonah Saunders
+branding:
+  icon: cpu
+  color: green
+inputs:
+  bom:
+    description: Path to your CSV or TSV bill of materials
+    default: bom.csv
+  boards:
+    description: Board count
+    default: '1'
+  extra:
+    description: Extra percent to buy per line
+    default: '0'
+  sources:
+    description: Comma-separated sources. Defaults to all configured sources.
+  out:
+    description: Directory for generated files
+    default: partfinder-report
+  gate:
+    description: Fail on never, short or incomplete. A complete provider outage always fails.
+    default: never
+outputs:
+  status:
+    description: ready, short or unknown
+  lines:
+    description: Distinct requested parts
+  ready:
+    description: Lines covered by at least one exact listing
+  short:
+    description: Lines with confirmed shortages
+  unknown:
+    description: Lines without enough information
+  errors:
+    description: Number of supplier lookups in error
+  changes:
+    description: Lines that changed status since the prior comparable check
+  priced:
+    description: Lines included in the estimated subtotal
+  subtotal:
+    description: Estimated subtotal in USD
+  boards:
+    description: Board count
+runs:
+  using: node24
+  main: src/action.js

@@ -1,0 +1,5 @@
+.env*
+node_modules/
+partfinder-report/
+*.log
+.DS_Store
