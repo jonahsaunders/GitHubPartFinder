@@ -25,6 +25,7 @@ export function workflow({bom='bom.csv',boards=1,extra=0,pages=false,direct=fals
     'jobs:',
     '  check:',
     '    runs-on: ubuntu-latest',
+    ...(pages ? ['    environment: github-pages'] : []),
     '    timeout-minutes: 60',
     '    steps:',
     '      - uses: actions/checkout@v7',

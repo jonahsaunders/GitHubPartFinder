@@ -37,6 +37,8 @@ outputs:
     description: Number of supplier lookups in error
   changes:
     description: Lines that changed status since the prior comparable check
+  supplier_changes:
+    description: Supplier availability transitions, even on lines covered by other vendors
   priced:
     description: Lines included in the estimated subtotal
   subtotal:

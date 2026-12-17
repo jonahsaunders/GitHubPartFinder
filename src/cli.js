@@ -17,7 +17,7 @@ const help = [
   '                   [--json] [--out DIR] [--previous report.json] [--gate never|short|incomplete]',
   '  partfinder lookup MPN [--lcsc C123] [--qty 1] [--json]',
   '  partfinder init [--bom bom.csv] [--boards 10] [--extra 5] [--pages] [--direct]',
-  '  partfinder mcp [--report partfinder-report/report.json] [--bom bom.csv]',
+  '  partfinder mcp [--report partfinder-report/report.json] [--bom bom.csv] [--offline]',
   'Optional credentials: MOUSER_API_KEY, DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET, LCSC_API_KEY + LCSC_API_SECRET.'
 ].join('\n');
 
@@ -36,14 +36,15 @@ function fromAction() {
 export async function run(argv,action=false) {
   const options = {};
   for (const name of ['lcsc','qty','boards','extra','sources','out','previous','gate','bom','report']) options[name]={type:'string'};
-  for (const name of ['help','pages','direct','json']) options[name]={type:'boolean'};
+  for (const name of ['help','pages','direct','json','offline']) options[name]={type:'boolean'};
   const {values,positionals:[cmd,arg,...rest]}=action ? {values:fromAction(),positionals:['check']} :
     parseArgs({args:argv,allowPositionals:true,options});
   if (!cmd || values.help || cmd==='help') return console.log(help);
   const sources = values.sources?.split(',').map(v=>v.trim().toLowerCase());
   const out = resolve(values.out || 'partfinder-report');
   const settings={boards:values.boards,extra:values.extra,sources};
-  if (cmd==='mcp') return serve({report:values.report||join(out,'report.json'),bom:values.bom,sources});
+  if (cmd==='mcp') return serve({report:values.report||join(out,'report.json'),bom:values.bom,sources,offline:values.offline});
+  if (values.offline && cmd!=='demo') throw Error('--offline applies to mcp only. Use demo for synthetic data.');
   if (cmd==='init') {
     const yaml=workflow({...values,sources});
     const dir='.github/workflows';
@@ -73,7 +74,7 @@ export async function run(argv,action=false) {
   const status=exitCode(r,values.gate || 'never');
   if (cmd!=='lookup' || values.out) save(r,out);
   if (action) {
-    const outputs={...r.summary,changes:r.changes.length,boards:r.boards};
+    const outputs={...r.summary,changes:r.changes.length,supplier_changes:r.supplierChanges.length,boards:r.boards};
     appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(outputs).map(([k,v])=>k+'='+v+'\n').join(''));
     const md=markdown(r);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,Buffer.byteLength(md)>950000 ?

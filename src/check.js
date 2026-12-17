@@ -85,12 +85,24 @@ export function track(report, previous) {
   const comparable = previous && scope(report)===scope(previous) && Array.isArray(previous.lines);
   const old = new Map(comparable ? previous.lines.map(l=>[key(l),l]) : []);
   report.changes = [];
+  report.supplierChanges = [];
   for (const l of report.lines) {
     const before = old.get(key(l));
     if (!before || before.need !== l.need || before.mpn !== l.mpn) continue;
     if (before.status !== l.status) {
       l.was = before.status;
       report.changes.push({part:l.mpn || l.lcsc,from:l.was,to:l.status});
+    }
+    for (const offer of l.offers) {
+      const prior = before.offers?.find(o=>o.id===offer.id && o.via===offer.via);
+      if (!prior) continue;
+      if (prior.status!==offer.status) {
+        offer.was = prior.status;
+        report.supplierChanges.push({part:l.mpn || l.lcsc,id:offer.id,from:prior.status,to:offer.status});
+      }
+      // Package changes or stale numbers do not constitute inventory movements.
+      if (offer.sku && offer.sku===prior.sku && offer.status!=='unknown' && prior.status!=='unknown')
+        offer.stockDelta = offer.stock - prior.stock;
     }
   }
   const {ready,short,unknown,lines} = report.summary;

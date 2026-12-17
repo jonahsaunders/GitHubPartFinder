@@ -76,6 +76,15 @@ test('assembly only excludes independent retailers',async()=>{
   await assert.rejects(run([],[],{sources:['lcsc']}));
   await assert.rejects(run([],[],{boards:0}));
 });
+test('supplier transitions remain visible when a second supplier covers demand',async()=>{
+  const previous=await run([item(5)],[item(5)]);
+  const r=await run([item(0)],[item(8,{sku:'different'})],{previous});
+  assert.equal(r.summary.ready,1);
+  assert.equal(r.changes.length,0);
+  assert.equal(r.supplierChanges[0].id,'jlcpcb');
+  assert.equal(r.lines[0].offers[0].stockDelta,-5);
+  assert.equal(r.lines[0].offers[1].stockDelta,undefined);
+});
 test('history, transitions, scope, retention and escaping demo mode',async()=>{
   const initial=await run([item(3)],[]);
   const next=await run([item(0)],[item(0)],{previous:initial});

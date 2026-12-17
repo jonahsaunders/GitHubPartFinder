@@ -37,6 +37,7 @@ export function markdown(r) {
     num(r.boards)+' board(s) + '+r.extra+'% · '+stamp(r),'',
     'Estimated USD subtotal **'+cash(s.subtotal)+'** for '+s.priced+' priced lines. Stock is checked per source, never pooled.','',
     ...r.changes.map(c=>'- '+md(c.part)+' changed from '+labels[c.from]+' to '+labels[c.to]),'',
+    ...r.supplierChanges.map(c=>'- '+names[c.id]+' · '+md(c.part)+' · '+labels[c.from]+' → '+labels[c.to]),'',
     '| Part | Need | '+r.sources.map(id=>names[id]).join(' | ')+' | Result |',
     '|---|---:|'+r.sources.map(()=>'---:|').join('')+'---|',
     ...r.lines.map(l=>'| '+md(l.mpn||l.lcsc)+' | '+num(l.need)+' | '+l.offers.map(o=>md(stock(o))).join(' | ')+
@@ -61,7 +62,8 @@ function breakdown(l) {
     esc(supplierLink(o,l))+'">'+names[o.id]+' ↗</a><small>'+esc([o.sku,o.package,o.library,o.lifecycle].filter(Boolean).join(' · ') || 'No listing')+
     '</small><p>'+esc(o.status==='unknown' ? o.reason : 'Order '+num(o.order)+' × '+cash(o.unit)+' · '+cash(o.total))+
     '</p><small>'+esc([o.via==='tscircuit'?'tscircuit index':o.via,o.cached?'cached':'',o.estimate?'indicative price':'',
-    o.min?'min '+o.min:'',o.step>1?'multiple '+o.step:''].filter(Boolean).join(' · '))+'</small></section>').join('')+
+    o.min?'min '+o.min:'',o.step>1?'multiple '+o.step:'',o.was?'was '+labels[o.was]:'',
+    o.stockDelta ? 'stock '+(o.stockDelta>0?'+':'')+num(o.stockDelta):''].filter(Boolean).join(' · '))+'</small></section>').join('')+
     '</div>';
 }
 function bar(r) {
