@@ -28,6 +28,8 @@ export function publicData(id, data) {
     return listing(c.mfr, sku, c.stock, c.min_order_quantity, c.order_multiple,
       [[1, c.price1 ?? c.price]], {
         package:c.package || '', stale:!!data.stale, cached:!!data.cached,
+        stockCheckedAt:Number.isFinite(Date.parse(c.stock_checked_at)) ?
+          new Date(c.stock_checked_at).toISOString() : null,
         estimate:true, lifecycle:c.discontinued ? 'Discontinued' : '',
         library:id === 'jlcpcb' ? (c.is_basic ? 'Basic' : c.is_preferred ? 'Preferred' : 'Extended') : ''
       });

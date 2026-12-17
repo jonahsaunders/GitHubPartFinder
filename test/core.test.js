@@ -109,6 +109,14 @@ test('DigiKey stock counts belong to packages',()=>{
   assert.equal(offers[0].stock,5);
   assert.equal(offers[1].stock,null);
 });
+test('C-code with a price and no stock stays unknown and retains the catalog timestamp',async()=>{
+  const offers=publicData('jlcpcb',{components:[{mfr:'0603WAF1002T5E',lcsc:25804,stock:null,
+    price:0.0052,stock_checked_at:'2026-12-14T01:44:14.000Z'}]});
+  const r=await check([{lcsc:'C25804'}],{providers:{jlcpcb:source(...offers)}});
+  assert.equal(r.lines[0].status,'unknown');
+  assert.equal(r.lines[0].offers[0].stockCheckedAt,'2026-12-14T01:44:14.000Z');
+  assert.equal(r.summary.priced,0);
+});
 test('Mouser rejects errors and non-USD prices without dropping stock',()=>{
   assert.throws(()=>mouserData({Errors:[{Code:1}]}));
   const [o]=mouserData({SearchResults:{Parts:[{ManufacturerPartNumber:'A',Availability:'2,333 In Stock',

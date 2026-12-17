@@ -62,6 +62,7 @@ function breakdown(l) {
     esc(supplierLink(o,l))+'">'+names[o.id]+' ↗</a><small>'+esc([o.sku,o.package,o.library,o.lifecycle].filter(Boolean).join(' · ') || 'No listing')+
     '</small><p>'+esc(o.status==='unknown' ? o.reason : 'Order '+num(o.order)+' × '+cash(o.unit)+' · '+cash(o.total))+
     '</p><small>'+esc([o.via==='tscircuit'?'tscircuit index':o.via,o.cached?'cached':'',o.estimate?'indicative price':'',
+    o.stockCheckedAt?'stock checked '+o.stockCheckedAt.slice(0,16).replace('T',' ')+' UTC':'',
     o.min?'min '+o.min:'',o.step>1?'multiple '+o.step:'',o.was?'was '+labels[o.was]:'',
     o.stockDelta ? 'stock '+(o.stockDelta>0?'+':'')+num(o.stockDelta):''].filter(Boolean).join(' · '))+'</small></section>').join('')+
     '</div>';
